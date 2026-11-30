@@ -96,6 +96,30 @@ public class Item {
 		this.quantity = quantity;
 	}
 
+	/**
+	 * Marca o item como comprado, registrando quem comprou e quando (história #5).
+	 * Se o item já estiver comprado, nada muda.
+	 */
+	public void markAsBought(User boughtBy) {
+		if (status == ItemStatus.BOUGHT) {
+			return;
+		}
+		this.status = ItemStatus.BOUGHT;
+		this.boughtBy = boughtBy;
+		this.boughtAt = Instant.now();
+	}
+
+	/** Volta o item para pendente, apagando quem comprou e quando (história #5). */
+	public void markAsPending() {
+		this.status = ItemStatus.PENDING;
+		this.boughtBy = null;
+		this.boughtAt = null;
+	}
+
+	public boolean isBought() {
+		return status == ItemStatus.BOUGHT;
+	}
+
 	public Long getId() {
 		return id;
 	}
