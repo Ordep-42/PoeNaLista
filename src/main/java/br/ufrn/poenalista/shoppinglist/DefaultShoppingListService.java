@@ -46,10 +46,11 @@ public class DefaultShoppingListService {
 	@Transactional
 	public ShoppingListContext getOrCreateDefault() {
 		User user = userRepository.findByEmail(DEFAULT_USER_EMAIL)
-				.orElseGet(() -> userRepository.save(
-						new User(DEFAULT_USER_NAME, DEFAULT_USER_EMAIL, DEFAULT_USER_PASSWORD_HASH)));
+				.orElseGet(() -> userRepository.save(new User(
+						DEFAULT_USER_NAME, DEFAULT_USER_EMAIL, DEFAULT_USER_PASSWORD_HASH)));
 
-		House house = houseRepository.findFirstByCreatedByIdAndNameOrderByIdAsc(user.getId(), DEFAULT_HOUSE_NAME)
+		House house = houseRepository
+				.findFirstByCreatedByIdAndNameOrderByIdAsc(user.getId(), DEFAULT_HOUSE_NAME)
 				.orElseGet(() -> houseRepository.save(new House(DEFAULT_HOUSE_NAME, user)));
 
 		if (!residentRepository.existsByHouseIdAndUserId(house.getId(), user.getId())) {
@@ -57,7 +58,8 @@ public class DefaultShoppingListService {
 		}
 
 		ShoppingList list = shoppingListRepository.findByHouseIdAndName(house.getId(), DEFAULT_LIST_NAME)
-				.orElseGet(() -> shoppingListRepository.save(new ShoppingList(house, DEFAULT_LIST_NAME)));
+				.orElseGet(() -> shoppingListRepository.save(
+						new ShoppingList(house, DEFAULT_LIST_NAME)));
 
 		return new ShoppingListContext(list.getId(), list.getName(), house.getName(), user.getId());
 	}

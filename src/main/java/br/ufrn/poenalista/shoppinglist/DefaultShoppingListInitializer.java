@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class DefaultShoppingListInitializer implements ApplicationRunner {
 
-	private static final Logger log = LoggerFactory.getLogger(DefaultShoppingListInitializer.class);
+	private static final Logger LOG = LoggerFactory.getLogger(DefaultShoppingListInitializer.class);
 
 	private final DefaultShoppingListService defaultShoppingListService;
 
@@ -24,7 +24,7 @@ public class DefaultShoppingListInitializer implements ApplicationRunner {
 	@Override
 	public void run(ApplicationArguments args) {
 		ShoppingListContext context = defaultShoppingListService.getOrCreateDefault();
-		log.info("Lista padrão pronta: '{}' (id={}) da casa '{}'", context.shoppingListName(),
+		LOG.info("Lista padrão pronta: '{}' (id={}) da casa '{}'", context.shoppingListName(),
 				context.shoppingListId(), context.houseName());
 	}
 

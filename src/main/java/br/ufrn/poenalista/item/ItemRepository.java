@@ -12,7 +12,8 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 	 * Itens de uma lista, já com a categoria carregada (a view lê {@code item.category.name}
 	 * fora da transação, pois {@code spring.jpa.open-in-view=false}).
 	 */
-	@Query("select i from Item i left join fetch i.category where i.shoppingList.id = :shoppingListId order by i.id")
+	@Query("select i from Item i left join fetch i.category"
+			+ " where i.shoppingList.id = :shoppingListId order by i.id")
 	List<Item> findAllWithCategoryByShoppingListId(Long shoppingListId);
 
 	/** Garante que o item pertence à lista informada. */

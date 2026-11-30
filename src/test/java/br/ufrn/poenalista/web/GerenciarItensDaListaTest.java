@@ -86,7 +86,8 @@ class GerenciarItensDaListaTest {
 				.andExpect(view().name("index"))
 				.andExpect(model().attribute("categorias", hasSize(10)))
 				.andExpect(model().attribute("itens", hasSize(0)))
-				.andExpect(content().string(containsString(DefaultShoppingListService.DEFAULT_LIST_NAME)))
+				.andExpect(content().string(
+						containsString(DefaultShoppingListService.DEFAULT_LIST_NAME)))
 				.andExpect(content().string(containsString("A lista está vazia")));
 	}
 
@@ -125,7 +126,8 @@ class GerenciarItensDaListaTest {
 
 	@Test
 	void itemAdicionadoApareceNaPaginaInicial() throws Exception {
-		itemService.addItem(lista.shoppingListId(), lista.userId(), "Detergente", 3, categoria("Limpeza").getId());
+		itemService.addItem(lista.shoppingListId(), lista.userId(),
+				"Detergente", 3, categoria("Limpeza").getId());
 
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())

@@ -39,7 +39,8 @@ public class ItemController {
 		if (result.hasErrors()) {
 			redirect.addFlashAttribute("itemForm", form);
 			redirect.addFlashAttribute(BindingResult.MODEL_KEY_PREFIX + "itemForm", result);
-			redirect.addFlashAttribute(FLASH_ERROR, "Não foi possível adicionar o item. Verifique os campos.");
+			redirect.addFlashAttribute(FLASH_ERROR,
+					"Não foi possível adicionar o item. Verifique os campos.");
 			return "redirect:/";
 		}
 

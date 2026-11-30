@@ -30,7 +30,8 @@ public class ItemStatusController {
 	public String markAsBought(@PathVariable Long id, RedirectAttributes redirect) {
 		ShoppingListContext context = defaultShoppingListService.getOrCreateDefault();
 		Item item = itemStatusService.markAsBought(context.shoppingListId(), id, context.userId());
-		redirect.addFlashAttribute(ItemController.FLASH_SUCCESS, "\"" + item.getName() + "\" marcado como comprado.");
+		redirect.addFlashAttribute(ItemController.FLASH_SUCCESS,
+				"\"" + item.getName() + "\" marcado como comprado.");
 		return "redirect:/";
 	}
 
@@ -38,7 +39,8 @@ public class ItemStatusController {
 	public String markAsPending(@PathVariable Long id, RedirectAttributes redirect) {
 		ShoppingListContext context = defaultShoppingListService.getOrCreateDefault();
 		Item item = itemStatusService.markAsPending(context.shoppingListId(), id);
-		redirect.addFlashAttribute(ItemController.FLASH_SUCCESS, "\"" + item.getName() + "\" voltou para pendente.");
+		redirect.addFlashAttribute(ItemController.FLASH_SUCCESS,
+				"\"" + item.getName() + "\" voltou para pendente.");
 		return "redirect:/";
 	}
 

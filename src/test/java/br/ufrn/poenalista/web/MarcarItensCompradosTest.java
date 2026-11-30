@@ -138,7 +138,8 @@ class MarcarItensCompradosTest {
 
 		em.flush();
 		em.clear();
-		assertThat(itemRepository.findById(arroz.getId()).orElseThrow().getBoughtAt()).isEqualTo(primeiraCompra);
+		assertThat(itemRepository.findById(arroz.getId()).orElseThrow().getBoughtAt())
+				.isEqualTo(primeiraCompra);
 	}
 
 	@Test

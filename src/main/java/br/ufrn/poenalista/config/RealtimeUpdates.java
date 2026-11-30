@@ -44,7 +44,9 @@ public class RealtimeUpdates {
 	public void notifyListChanged() {
 		for (SseEmitter emitter : emitters) {
 			try {
-				emitter.send(SseEmitter.event().name(LIST_CHANGED_EVENT).data(System.currentTimeMillis()));
+				emitter.send(SseEmitter.event()
+						.name(LIST_CHANGED_EVENT)
+						.data(System.currentTimeMillis()));
 			} catch (IOException | IllegalStateException e) {
 				// Navegador fechou a aba/conexão.
 				emitters.remove(emitter);

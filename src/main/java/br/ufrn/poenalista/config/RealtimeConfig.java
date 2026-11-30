@@ -28,7 +28,8 @@ public class RealtimeConfig implements WebMvcConfigurer {
 
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(new ListChangeInterceptor(realtimeUpdates())).addPathPatterns("/itens", "/itens/**");
+		registry.addInterceptor(new ListChangeInterceptor(realtimeUpdates()))
+				.addPathPatterns("/itens", "/itens/**");
 	}
 
 	private record ListChangeInterceptor(RealtimeUpdates realtimeUpdates) implements HandlerInterceptor {

@@ -16,5 +16,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Build e testes
+      - name: Build
+        run: ./mvnw -B test-compile
+      - name: Lint (Checkstyle)
+        run: ./mvnw -B checkstyle:check
+      - name: Testes e verificação
         run: ./mvnw -B verify
