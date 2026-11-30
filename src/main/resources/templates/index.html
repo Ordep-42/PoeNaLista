@@ -38,7 +38,8 @@
 			</form>
 		</section>
 
-		<section class="cartao" aria-labelledby="titulo-itens">
+		<section class="cartao" id="secao-itens" aria-labelledby="titulo-itens" aria-live="polite"
+			th:attr="data-eventos=@{/eventos/lista}">
 			<h2 id="titulo-itens">Itens <span class="contador" th:text="${#lists.size(itens)}">0</span></h2>
 
 			<p class="vazio" th:if="${#lists.isEmpty(itens)}">
@@ -94,5 +95,6 @@
 			</ul>
 		</section>
 	</main>
+	<script th:src="@{/js/tempo-real.js}" defer></script>
 </body>
 </html>
