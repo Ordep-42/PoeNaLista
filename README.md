@@ -114,6 +114,7 @@ O banco é criado **pelas migrations Flyway**, que rodam sozinhas ao subir o app
 * [Métricas DORA da Sprint 2](docs/metricas-02.md)
 * [Quadro Kanban no GitHub Projects](https://github.com/users/Ordep-42/projects/10)
 * [Vídeo de Apresentação da Sprint 0](https://drive.google.com/file/d/13UqQW9wg5qu5rqee_HHRxQ_MpwveISmf/view?usp=sharing)
+* [Mapeamento do Fluxo de Valor](docs/fluxo-de-valor.md)
 
 ## Licença
 Este projeto está licenciado sob a [Licença MIT](LICENSE).
