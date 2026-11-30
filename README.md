@@ -14,12 +14,29 @@ Gerenciador de lista de compras sincronizada em tempo real para grupos que moram
 
 ## Como executar o projeto
 
-### Pré-requisitos
+### Com Docker Compose (forma principal — recomendada)
+Com apenas o **Docker** (incluindo Docker Compose) instalado, é possível subir toda a aplicação e o banco PostgreSQL em menos de 10 minutos, sem nenhum passo manual prévio:
+
+```bash
+docker compose up --build
+```
+
+O comando constrói a imagem da aplicação (`Dockerfile` multi-stage), inicia o banco **PostgreSQL 16** com volume persistente e healthcheck (`pg_isready`), aplica automaticamente as migrations Flyway (`V1` e `V2`) no perfil `prod` e expõe a aplicação em **[http://localhost:8080](http://localhost:8080)**.
+
+Para encerrar os containers:
+```bash
+docker compose down          # para os containers mantendo os dados no volume
+docker compose down -v       # para os containers e apaga o volume do banco
+```
+
+### Execução local via Maven (alternativa)
+
+#### Pré-requisitos
 * **JDK 17 ou superior** (ex.: [Eclipse Temurin](https://adoptium.net/)) com `java` no `PATH` (ou `JAVA_HOME` configurado). Confira com `java -version`.
 * **Não é preciso instalar o Maven**: o projeto usa o Maven Wrapper (`mvnw`), que baixa a versão certa na primeira execução (requer internet nessa primeira vez).
 * **Não é preciso instalar banco de dados**: por padrão a aplicação usa H2 em memória. PostgreSQL só é necessário no perfil `prod` (ver abaixo).
 
-### Subindo a aplicação
+#### Subindo a aplicação localmente
 Na raiz do repositório:
 ```bash
 ./mvnw spring-boot:run      # Linux/macOS (Git Bash no Windows também funciona)
@@ -44,17 +61,22 @@ Ao abrir `http://localhost:8080` você cai direto na **lista de compras** — n�
 > **Lista padrão (provisória):** enquanto login (#1) e criação de casas (#2) não estão integrados, a aplicação cria automaticamente na inicialização um usuário (`morador.padrao@poenalista.local`, sem senha utilizável), uma casa *Minha Casa* e a lista *Lista de Compras* — ver `shoppinglist/DefaultShoppingListService.java`. Todos que acessam a página usam essa mesma lista.
 
 ### Banco de dados
-Por padrão a aplicação usa um banco **H2 em memória** (os dados somem ao reiniciar); o console do banco fica em [http://localhost:8080/h2-console](http://localhost:8080/h2-console) com a JDBC URL `jdbc:h2:mem:poenalista`, usuário `sa` e senha vazia.
+No **Docker Compose**, a aplicação já sobe conectada a um **PostgreSQL 16** com volume persistente (`poenalista_pgdata`) usando o perfil `prod`.
 
-Para usar **PostgreSQL**, ative o perfil `prod` e informe a conexão por variáveis de ambiente (`DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`):
+Na execução local via Maven, por padrão a aplicação usa um banco **H2 em memória** (os dados somem ao reiniciar); o console do banco fica em [http://localhost:8080/h2-console](http://localhost:8080/h2-console) com a JDBC URL `jdbc:h2:mem:poenalista`, usuário `sa` e senha vazia.
+
+Para usar **PostgreSQL** fora do Docker Compose, ative o perfil `prod` e informe a conexão por variáveis de ambiente (`DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`):
 ```bash
 SPRING_PROFILES_ACTIVE=prod DATABASE_URL=jdbc:postgresql://localhost:5432/poenalista ./mvnw spring-boot:run
 ```
 
-### Testes
+### Testes e Lint
 ```bash
-./mvnw test      # Linux/macOS
-mvnw.cmd test    # Windows
+./mvnw checkstyle:check    # Linux/macOS — verifica regras de estilo (Checkstyle)
+mvnw.cmd checkstyle:check  # Windows
+
+./mvnw verify              # Linux/macOS — build, testes e empacotamento
+mvnw.cmd verify            # Windows
 ```
 Os testes usam o H2 em memória e não precisam de nenhum serviço externo. Os testes de aceitação da história #3 (adicionar, alterar quantidade e remover itens) estão em `src/test/java/br/ufrn/poenalista/web/GerenciarItensDaListaTest.java`.
 
@@ -63,6 +85,9 @@ Os testes usam o H2 em memória e não precisam de nenhum serviço externo. Os t
 Os pacotes são organizados por funcionalidade, para que cada história do quadro fique concentrada em um pacote:
 
 ```
+config/checkstyle/checkstyle.xml # regras de lint Java (Checkstyle)
+Dockerfile                       # build multi-stage (Maven/JDK 17 -> JRE 17 Alpine)
+compose.yaml                     # orquestração da aplicação + PostgreSQL 16
 src/main/java/br/ufrn/poenalista/
 ├── PoeNaListaApplication.java   # ponto de entrada
 ├── user/          # User — conta e entrada no app (#1)
@@ -81,7 +106,7 @@ src/main/resources/
 
 Cada pacote de funcionalidade segue a convenção: entidade JPA, `Repository`, `Service` e `Controller`, com as páginas em `templates/<pacote>/`.
 
-O banco é criado **pelas migrations Flyway**, que rodam sozinhas ao subir o app; o Hibernate só valida que as entidades batem com as tabelas. Tabelas, diagrama e regras para criar novas migrations estão em [docs/modelo-de-dados.md](docs/modelo-de-dados.md). O CI (GitHub Actions) roda `./mvnw verify` em todo PR para `main`.
+O banco é criado **pelas migrations Flyway**, que rodam sozinhas ao subir o app; o Hibernate só valida que as entidades batem com as tabelas. Tabelas, diagrama e regras para criar novas migrations estão em [docs/modelo-de-dados.md](docs/modelo-de-dados.md). O CI (GitHub Actions) roda build (`./mvnw -B test-compile`), lint (`./mvnw -B checkstyle:check`) e testes (`./mvnw -B verify`) em todo push e PR para `main`.
 
 ## Links
 * [Proposta do Projeto](docs/proposta.md)
@@ -89,6 +114,8 @@ O banco é criado **pelas migrations Flyway**, que rodam sozinhas ao subir o app
 * [Quadro Kanban no GitHub Projects](https://github.com/users/Ordep-42/projects/10)
 * [Vídeo de Apresentação da Sprint 0](https://drive.google.com/file/d/13UqQW9wg5qu5rqee_HHRxQ_MpwveISmf/view?usp=sharing)
 
+## Licença
+Este projeto está licenciado sob a [Licença MIT](LICENSE).
 
 ## Checklist do projeto
 ### Sprint 0
@@ -107,8 +134,8 @@ O banco é criado **pelas migrations Flyway**, que rodam sozinhas ao subir o app
 - [ ] Vídeo 5 min
 
 ### Sprint 2
-- [ ] CI verde (build + testes + lint) com gate em PR
-- [ ] Dockerfile + docker-compose.yml
+- [X] CI verde (build + testes + lint) com gate em PR
+- [X] Dockerfile + compose.yaml
 - [ ] docs/dora.md com as 5 métricas e método
 - [ ] Segundo incremento
 - [ ] Vídeo 5 min

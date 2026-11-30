@@ -38,8 +38,9 @@ import br.ufrn.poenalista.config.RealtimeUpdates;
 class ListaEmTempoRealHttpTest {
 
 	private static final String EVENTO = "event:" + RealtimeUpdates.LIST_CHANGED_EVENT;
-	private static final Pattern ID_DO_ITEM = Pattern.compile("id=\"item-(\\d+)\"[^>]*>\\s*<div class=\"item-info\">\\s*"
-			+ "<span class=\"item-nome\">Item tempo real</span>");
+	private static final Pattern ID_DO_ITEM = Pattern.compile(
+			"id=\"item-(\\d+)\"[^>]*>\\s*<div class=\"item-info\">\\s*"
+					+ "<span class=\"item-nome\">Item tempo real</span>");
 
 	@Value("${local.server.port}")
 	private int port;
@@ -56,10 +57,12 @@ class ListaEmTempoRealHttpTest {
 	@BeforeEach
 	void outroMoradorAbreAPagina() throws Exception {
 		conexao = http.sendAsync(HttpRequest.newBuilder(uri("/eventos/lista"))
-				.header("Accept", "text/event-stream").GET().build(), HttpResponse.BodyHandlers.ofLines());
+				.header("Accept", "text/event-stream").GET().build(),
+				HttpResponse.BodyHandlers.ofLines());
 		HttpResponse<Stream<String>> resposta = conexao.get(5, TimeUnit.SECONDS);
 		assertThat(resposta.statusCode()).isEqualTo(200);
-		assertThat(resposta.headers().firstValue("Content-Type")).get().asString().startsWith("text/event-stream");
+		assertThat(resposta.headers().firstValue("Content-Type"))
+				.get().asString().startsWith("text/event-stream");
 
 		leitor = new Thread(() -> resposta.body().forEach(linhasRecebidas::add));
 		leitor.setDaemon(true);

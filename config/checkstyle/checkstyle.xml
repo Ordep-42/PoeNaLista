@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+	"-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+	"https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<module name="Checker">
+	<property name="charset" value="UTF-8"/>
+	<property name="severity" value="error"/>
+	<property name="fileExtensions" value="java"/>
+	<property name="tabWidth" value="4"/>
+
+	<module name="NewlineAtEndOfFile">
+		<property name="lineSeparator" value="lf_cr_crlf"/>
+	</module>
+
+	<module name="LineLength">
+		<property name="max" value="120"/>
+		<property name="ignorePattern" value="^package.*|^import.*|a href|href|http://|https://|ftp://"/>
+	</module>
+
+	<module name="TreeWalker">
+		<!-- Imports -->
+		<module name="AvoidStarImport"/>
+		<module name="RedundantImport"/>
+		<module name="UnusedImports"/>
+
+		<!-- Nomenclatura -->
+		<module name="PackageName"/>
+		<module name="TypeName"/>
+		<module name="MethodName"/>
+		<module name="ConstantName"/>
+		<module name="StaticVariableName"/>
+		<module name="MemberName"/>
+		<module name="ParameterName"/>
+		<module name="LocalVariableName"/>
+		<module name="LocalFinalVariableName"/>
+
+		<!-- Chaves e blocos -->
+		<module name="NeedBraces"/>
+		<module name="LeftCurly"/>
+		<module name="RightCurly"/>
+		<module name="EmptyBlock">
+			<property name="option" value="TEXT"/>
+		</module>
+		<module name="AvoidNestedBlocks"/>
+
+		<!-- Espaçamento básico -->
+		<module name="GenericWhitespace"/>
+		<module name="WhitespaceAfter"/>
+		<module name="WhitespaceAround">
+			<property name="allowEmptyConstructors" value="true"/>
+			<property name="allowEmptyMethods" value="true"/>
+			<property name="allowEmptyTypes" value="true"/>
+			<property name="allowEmptyLambdas" value="true"/>
+		</module>
+		<module name="NoWhitespaceBefore"/>
+		<module name="NoWhitespaceAfter"/>
+		<module name="MethodParamPad"/>
+		<module name="ParenPad"/>
+		<module name="TypecastParenPad"/>
+		<module name="EmptyLineSeparator">
+			<property name="allowNoEmptyLineBetweenFields" value="true"/>
+		</module>
+
+		<!-- Modificadores e boas práticas -->
+		<module name="ModifierOrder"/>
+		<module name="RedundantModifier"/>
+		<module name="EqualsHashCode"/>
+		<module name="SimplifyBooleanExpression"/>
+		<module name="SimplifyBooleanReturn"/>
+		<module name="OneStatementPerLine"/>
+		<module name="MultipleVariableDeclarations"/>
+		<module name="UpperEll"/>
+		<module name="ArrayTypeStyle"/>
+		<module name="OuterTypeFilename"/>
+		<module name="DefaultComesLast"/>
+		<module name="FallThrough"/>
+		<module name="MissingSwitchDefault"/>
+	</module>
+</module>
