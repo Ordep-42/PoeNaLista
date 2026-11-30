@@ -38,6 +38,7 @@ Ao abrir `http://localhost:8080` você cai direto na **lista de compras** — n�
   * campo numérico + **Atualizar** define a quantidade diretamente (mínimo 1);
   * **Remover** tira o item da lista (após confirmação);
   * etiqueta **Pendente**/**Comprado**: todo item novo entra como *Pendente*; **Marcar como comprado** muda a etiqueta e risca o nome, e **Desmarcar** volta o item para pendente (#5).
+* **Tempo real** (#4): com a página aberta em dois navegadores (ou duas abas), qualquer alteração feita em um aparece no outro sem recarregar a página. O servidor avisa por Server-Sent Events (`/eventos/lista`) e a página atualiza só a seção de itens — ver `config/RealtimeUpdates.java` e `static/js/tempo-real.js`.
 * Com a lista vazia, aparece o aviso *"A lista está vazia"*.
 
 > **Lista padrão (provisória):** enquanto login (#1) e criação de casas (#2) não estão integrados, a aplicação cria automaticamente na inicialização um usuário (`morador.padrao@poenalista.local`, sem senha utilizável), uma casa *Minha Casa* e a lista *Lista de Compras* — ver `shoppinglist/DefaultShoppingListService.java`. Todos que acessam a página usam essa mesma lista.
@@ -68,14 +69,14 @@ src/main/java/br/ufrn/poenalista/
 ├── house/         # House, Resident, Invite — casas e convite de moradores (#2, #6)
 ├── shoppinglist/  # ShoppingList — listas de compras de uma casa
 ├── item/          # Item, Category — itens da lista (#3, #5)
-├── config/        # configurações transversais (ex.: WebSocket p/ tempo real, #4)
+├── config/        # configurações transversais (ex.: atualização em tempo real via SSE, #4)
 └── web/           # páginas gerais (início)
 src/main/resources/
 ├── application.properties        # perfil padrão (H2)
 ├── application-prod.properties   # perfil prod (PostgreSQL)
 ├── db/migration/                 # migrations Flyway (V1__..., V2__...)
 ├── templates/                    # páginas Thymeleaf (fragments/layout.html = cabeçalho comum)
-└── static/css/                   # estilos
+└── static/                       # css/ (estilos) e js/ (tempo real)
 ```
 
 Cada pacote de funcionalidade segue a convenção: entidade JPA, `Repository`, `Service` e `Controller`, com as páginas em `templates/<pacote>/`.
