@@ -256,3 +256,39 @@ select.invalido {
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
 }
+
+/* ---- Itens comprados/pendentes (história #5) ---- */
+
+.etiqueta {
+	align-self: flex-start;
+	margin-top: 0.25rem;
+	padding: 0.05rem 0.5rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	border-radius: 999px;
+}
+
+.etiqueta-pendente {
+	color: #7a4f01;
+	background: #fff4d6;
+}
+
+.etiqueta-comprado {
+	color: var(--cor-primaria);
+	background: var(--cor-sucesso-fundo);
+}
+
+.item-comprado .item-nome {
+	text-decoration: line-through;
+	color: var(--cor-suave);
+}
+
+.botao-comprar {
+	color: var(--cor-primaria);
+	border-color: var(--cor-primaria);
+}
+
+.botao-comprar:hover:not(:disabled) {
+	color: #fff;
+	background: var(--cor-primaria);
+}

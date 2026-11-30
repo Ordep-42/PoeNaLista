@@ -46,14 +46,26 @@
 			</p>
 
 			<ul class="lista-itens" th:unless="${#lists.isEmpty(itens)}">
-				<li class="item" th:each="item : ${itens}" th:id="|item-${item.id}|">
+				<li class="item" th:each="item : ${itens}" th:id="|item-${item.id}|"
+					th:classappend="${item.bought} ? 'item-comprado'">
 					<div class="item-info">
 						<span class="item-nome" th:text="${item.name}">Nome do item</span>
 						<span class="item-categoria"
 							th:text="${item.category != null ? item.category.name : 'Sem categoria'}">Categoria</span>
+						<span class="etiqueta" th:classappend="${item.bought} ? 'etiqueta-comprado' : 'etiqueta-pendente'"
+							th:text="${item.bought} ? 'Comprado' : 'Pendente'">Pendente</span>
 					</div>
 
 					<div class="item-acoes">
+						<form method="post" th:unless="${item.bought}"
+							th:action="@{/itens/{id}/comprado(id=${item.id})}">
+							<button type="submit" class="botao botao-comprar">Marcar como comprado</button>
+						</form>
+						<form method="post" th:if="${item.bought}"
+							th:action="@{/itens/{id}/pendente(id=${item.id})}">
+							<button type="submit" class="botao">Desmarcar</button>
+						</form>
+
 						<form method="post" th:action="@{/itens/{id}/quantidade(id=${item.id})}">
 							<input type="hidden" name="quantity" th:value="${item.quantity - 1}">
 							<button type="submit" class="botao botao-icone" th:disabled="${item.quantity <= 1}"

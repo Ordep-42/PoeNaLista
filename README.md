@@ -36,7 +36,8 @@ Ao abrir `http://localhost:8080` você cai direto na **lista de compras** — n�
 * **Itens**: contador e a lista dos itens atuais, cada um com nome, categoria e os controles:
   * **−** / **+** diminuem ou aumentam a quantidade em 1 (o **−** fica desabilitado em 1);
   * campo numérico + **Atualizar** define a quantidade diretamente (mínimo 1);
-  * **Remover** tira o item da lista (após confirmação).
+  * **Remover** tira o item da lista (após confirmação);
+  * etiqueta **Pendente**/**Comprado**: todo item novo entra como *Pendente*; **Marcar como comprado** muda a etiqueta e risca o nome, e **Desmarcar** volta o item para pendente (#5).
 * Com a lista vazia, aparece o aviso *"A lista está vazia"*.
 
 > **Lista padrão (provisória):** enquanto login (#1) e criação de casas (#2) não estão integrados, a aplicação cria automaticamente na inicialização um usuário (`morador.padrao@poenalista.local`, sem senha utilizável), uma casa *Minha Casa* e a lista *Lista de Compras* — ver `shoppinglist/DefaultShoppingListService.java`. Todos que acessam a página usam essa mesma lista.
