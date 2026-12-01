@@ -7,8 +7,10 @@
 		<h1 th:text="${lista.shoppingListName}">Lista de Compras</h1>
 		<p class="subtitulo" th:text="${lista.houseName}">Minha Casa</p>
 
-		<div class="alerta alerta-sucesso" role="status" th:if="${sucesso}" th:text="${sucesso}">Mensagem de sucesso</div>
-		<div class="alerta alerta-erro" role="alert" th:if="${erro}" th:text="${erro}">Mensagem de erro</div>
+		<div class="alerta alerta-sucesso" role="status" th:if="${sucesso != null and !#strings.isEmpty(sucesso)}"
+			th:text="${sucesso}">Mensagem de sucesso</div>
+		<div class="alerta alerta-erro" role="alert" th:if="${erro != null and !#strings.isEmpty(erro)}"
+			th:text="${erro}">Mensagem de erro</div>
 
 		<section class="cartao" aria-labelledby="titulo-adicionar">
 			<h2 id="titulo-adicionar">Adicionar item</h2>

@@ -2,10 +2,15 @@ package br.ufrn.poenalista.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.UncheckedIOException;
+import java.net.CookieManager;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -21,26 +26,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import br.ufrn.poenalista.item.CategoryRepository;
 import br.ufrn.poenalista.config.RealtimeUpdates;
+import br.ufrn.poenalista.item.CategoryRepository;
 
-/**
- * Testes de aceitação da história #4 — "ver a lista se atualizar em tempo real":
- * <ol>
- * <li>um item adicionado por um morador é avisado aos demais sem recarregar a página;</li>
- * <li>marcar/desmarcar um item é avisado aos demais em tempo real.</li>
- * </ol>
- * Usa HTTP real (Tomcat embutido): um cliente fica escutando {@code /eventos/lista} (como o
- * EventSource do navegador) enquanto outro faz as alterações. Não roda em transação, então o
- * item criado é removido ao final do próprio teste.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ListaEmTempoRealHttpTest {
 
 	private static final String EVENTO = "event:" + RealtimeUpdates.LIST_CHANGED_EVENT;
 	private static final Pattern ID_DO_ITEM = Pattern.compile(
-			"id=\"item-(\\d+)\"[^>]*>\\s*<div class=\"item-info\">\\s*"
-					+ "<span class=\"item-nome\">Item tempo real</span>");
+			"id=\"item-(\\d+)\"[\\s\\S]*?<span class=\"item-nome\">\\s*Item tempo real\\s*</span>");
 
 	@Value("${local.server.port}")
 	private int port;
@@ -48,14 +42,21 @@ class ListaEmTempoRealHttpTest {
 	@Autowired
 	private CategoryRepository categoryRepository;
 
-	private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+	private final HttpClient http = HttpClient.newBuilder()
+			.cookieHandler(new CookieManager())
+			.followRedirects(HttpClient.Redirect.NEVER)
+			.build();
 
 	private final BlockingQueue<String> linhasRecebidas = new LinkedBlockingQueue<>();
 	private CompletableFuture<HttpResponse<Stream<String>>> conexao;
 	private Thread leitor;
+	private volatile boolean fechandoConexao;
 
 	@BeforeEach
 	void outroMoradorAbreAPagina() throws Exception {
+		fechandoConexao = false;
+		autenticarComCasaAtiva();
+
 		conexao = http.sendAsync(HttpRequest.newBuilder(uri("/eventos/lista"))
 				.header("Accept", "text/event-stream").GET().build(),
 				HttpResponse.BodyHandlers.ofLines());
@@ -64,33 +65,48 @@ class ListaEmTempoRealHttpTest {
 		assertThat(resposta.headers().firstValue("Content-Type"))
 				.get().asString().startsWith("text/event-stream");
 
-		leitor = new Thread(() -> resposta.body().forEach(linhasRecebidas::add));
+		leitor = new Thread(() -> {
+			try {
+				resposta.body().forEach(linhasRecebidas::add);
+			} catch (UncheckedIOException ex) {
+				if (!fechandoConexao) {
+					throw ex;
+				}
+			}
+		});
 		leitor.setDaemon(true);
 		leitor.start();
 	}
 
 	@AfterEach
 	void fechaConexao() {
-		conexao.thenAccept(r -> r.body().close());
-		leitor.interrupt();
+		fechandoConexao = true;
+		if (conexao != null) {
+			conexao.thenAccept(r -> {
+				try {
+					r.body().close();
+				} catch (Exception ignored) {
+				}
+			});
+		}
+		if (leitor != null) {
+			leitor.interrupt();
+		}
 	}
 
 	@Test
 	void alteracoesNaListaSaoAvisadasAosDemaisMoradores() throws Exception {
-		// Critério 1: item adicionado
 		post("/itens", "name=Item+tempo+real&quantity=1&categoryId=" + categoriaQualquer());
 		esperaAviso();
 
 		String id = idDoItemNaPagina();
 		try {
-			// Critério 2: marcar e desmarcar
 			post("/itens/" + id + "/comprado", "");
 			esperaAviso();
 
 			post("/itens/" + id + "/pendente", "");
 			esperaAviso();
 
-			// Demais alterações da lista também são avisadas
 			post("/itens/" + id + "/quantidade", "quantity=3");
 			esperaAviso();
 		} finally {
@@ -120,13 +136,26 @@ class ListaEmTempoRealHttpTest {
 				HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
 	}
 
-	// ---- auxiliares ----
+	private void autenticarComCasaAtiva() throws Exception {
+		String email = "sse-" + UUID.randomUUID() + "@exemplo.com";
+		String formCadastro = "name=Teste+SSE&email="
+				+ URLEncoder.encode(email, StandardCharsets.UTF_8)
+				+ "&password=senha123";
+		http.send(HttpRequest.newBuilder(uri("/cadastro"))
+				.header("Content-Type", "application/x-www-form-urlencoded")
+				.POST(HttpRequest.BodyPublishers.ofString(formCadastro))
+				.build(), HttpResponse.BodyHandlers.ofString());
+
+		http.send(HttpRequest.newBuilder(uri("/casas"))
+				.header("Content-Type", "application/x-www-form-urlencoded")
+				.POST(HttpRequest.BodyPublishers.ofString("name=Casa+SSE"))
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
 
 	private void esperaAviso() throws InterruptedException {
 		assertThat(proximoEvento(5000)).as("aviso de lista atualizada").isEqualTo(EVENTO);
 	}
 
-	/** Próxima linha "event:..." recebida, ou {@code null} se nada chegar no prazo. */
 	private String proximoEvento(long timeoutMs) throws InterruptedException {
 		long limite = System.currentTimeMillis() + timeoutMs;
 		while (true) {

@@ -9,6 +9,12 @@
 <body>
 	<header th:fragment="header" class="topo">
 		<a th:href="@{/}" class="marca">PoeNaLista</a>
+		<div th:if="${session.LOGGED_USER_ID != null}" class="acoes-topo">
+			<span th:if="${usuarioLogado != null}" th:text="${usuarioLogado.name}">Usuário</span>
+			<form th:action="@{/logout}" method="post" class="form-inline">
+				<button type="submit" class="botao-secundario">Sair</button>
+			</form>
+		</div>
 	</header>
 </body>
 </html>

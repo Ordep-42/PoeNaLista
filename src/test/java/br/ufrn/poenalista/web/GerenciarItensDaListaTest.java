@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +35,10 @@ import br.ufrn.poenalista.item.ItemRepository;
 import br.ufrn.poenalista.item.ItemService;
 import br.ufrn.poenalista.item.ItemStatus;
 import br.ufrn.poenalista.shoppinglist.DefaultShoppingListService;
+import br.ufrn.poenalista.shoppinglist.ShoppingList;
 import br.ufrn.poenalista.shoppinglist.ShoppingListContext;
+import br.ufrn.poenalista.shoppinglist.ShoppingListRepository;
+import br.ufrn.poenalista.user.AuthController;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -68,20 +72,28 @@ class GerenciarItensDaListaTest {
 	private DefaultShoppingListService defaultShoppingListService;
 
 	@Autowired
+	private ShoppingListRepository shoppingListRepository;
+
+	@Autowired
 	private EntityManager em;
 
 	private ShoppingListContext lista;
+	private MockHttpSession sessao;
 
 	@BeforeEach
 	void carregaListaPadrao() {
 		lista = defaultShoppingListService.getOrCreateDefault();
+		ShoppingList shoppingList = shoppingListRepository.findById(lista.shoppingListId()).orElseThrow();
+		sessao = new MockHttpSession();
+		sessao.setAttribute(AuthController.SESSION_USER_ID, lista.userId());
+		sessao.setAttribute(AuthController.SESSION_ACTIVE_HOUSE_ID, shoppingList.getHouse().getId());
 	}
 
-	// ---- Lista padrão (sem login) ----
+	// ---- Lista padrão ----
 
 	@Test
-	void paginaInicialExibeListaPadraoSemLogin() throws Exception {
-		mockMvc.perform(get("/"))
+	void paginaInicialExibeListaPadrao() throws Exception {
+		mockMvc.perform(get("/").session(sessao))
 				.andExpect(status().isOk())
 				.andExpect(view().name("index"))
 				.andExpect(model().attribute("categorias", hasSize(10)))
@@ -105,6 +117,7 @@ class GerenciarItensDaListaTest {
 		Category mercearia = categoria("Mercearia");
 
 		mockMvc.perform(post("/itens")
+				.session(sessao)
 				.param("name", "  Arroz  ")
 				.param("quantity", "2")
 				.param("categoryId", mercearia.getId().toString()))
@@ -129,7 +142,7 @@ class GerenciarItensDaListaTest {
 		itemService.addItem(lista.shoppingListId(), lista.userId(),
 				"Detergente", 3, categoria("Limpeza").getId());
 
-		mockMvc.perform(get("/"))
+		mockMvc.perform(get("/").session(sessao))
 				.andExpect(status().isOk())
 				.andExpect(model().attribute("itens", hasSize(1)))
 				.andExpect(content().string(containsString("Detergente")))
@@ -139,6 +152,7 @@ class GerenciarItensDaListaTest {
 	@Test
 	void naoAdicionaItemComCamposInvalidos() throws Exception {
 		MvcResult result = mockMvc.perform(post("/itens")
+				.session(sessao)
 				.param("name", "   ")
 				.param("quantity", "0")
 				.param("categoryId", ""))
@@ -158,6 +172,7 @@ class GerenciarItensDaListaTest {
 	@Test
 	void naoAdicionaItemComCategoriaInexistente() throws Exception {
 		mockMvc.perform(post("/itens")
+				.session(sessao)
 				.param("name", "Arroz")
 				.param("quantity", "1")
 				.param("categoryId", "999999"))
@@ -170,7 +185,9 @@ class GerenciarItensDaListaTest {
 	void atualizaQuantidadeDeItemExistente() throws Exception {
 		Item item = novoItem("Leite", 1);
 
-		mockMvc.perform(post("/itens/{id}/quantidade", item.getId()).param("quantity", "6"))
+		mockMvc.perform(post("/itens/{id}/quantidade", item.getId())
+				.session(sessao)
+				.param("quantity", "6"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/"))
 				.andExpect(flash().attributeExists("sucesso"));
@@ -186,7 +203,9 @@ class GerenciarItensDaListaTest {
 	void rejeitaQuantidadeMenorQueUmOuInvalida(String quantidade) throws Exception {
 		Item item = novoItem("Leite", 4);
 
-		mockMvc.perform(post("/itens/{id}/quantidade", item.getId()).param("quantity", quantidade))
+		mockMvc.perform(post("/itens/{id}/quantidade", item.getId())
+				.session(sessao)
+				.param("quantity", quantidade))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/"))
 				.andExpect(flash().attributeExists("erro"));
@@ -207,7 +226,9 @@ class GerenciarItensDaListaTest {
 
 	@Test
 	void atualizarQuantidadeDeItemInexistenteRetorna404() throws Exception {
-		mockMvc.perform(post("/itens/{id}/quantidade", 999999).param("quantity", "2"))
+		mockMvc.perform(post("/itens/{id}/quantidade", 999999)
+				.session(sessao)
+				.param("quantity", "2"))
 				.andExpect(status().isNotFound());
 	}
 
@@ -218,7 +239,7 @@ class GerenciarItensDaListaTest {
 		Item fica = novoItem("Pão", 1);
 		Item sai = novoItem("Queijo", 1);
 
-		mockMvc.perform(post("/itens/{id}/remover", sai.getId()))
+		mockMvc.perform(post("/itens/{id}/remover", sai.getId()).session(sessao))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/"))
 				.andExpect(flash().attributeExists("sucesso"));
@@ -232,7 +253,7 @@ class GerenciarItensDaListaTest {
 
 	@Test
 	void removerItemInexistenteRetorna404() throws Exception {
-		mockMvc.perform(post("/itens/{id}/remover", 999999))
+		mockMvc.perform(post("/itens/{id}/remover", 999999).session(sessao))
 				.andExpect(status().isNotFound());
 	}
 
@@ -253,4 +274,3 @@ class GerenciarItensDaListaTest {
 	}
 
 }
-

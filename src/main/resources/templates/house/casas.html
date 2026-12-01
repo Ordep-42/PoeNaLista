@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:replace="~{fragments/layout :: head('Minhas casas')}"></head>
+<body>
+	<header th:replace="~{fragments/layout :: header}"></header>
+
+	<main class="conteudo">
+		<h1>Minhas casas</h1>
+
+		<div class="alerta alerta-sucesso" role="status" th:if="${sucesso}" th:text="${sucesso}">Sucesso</div>
+		<div class="alerta alerta-erro" role="alert" th:if="${erro}" th:text="${erro}">Erro</div>
+
+		<section class="cartao">
+			<h2>Criar nova casa</h2>
+			<form th:action="@{/casas}" method="post" class="formulario">
+				<div class="campo">
+					<label for="house-name">Nome da casa</label>
+					<input id="house-name" name="name" type="text" maxlength="100"
+						placeholder="Ex.: República Central" required>
+				</div>
+				<button type="submit" class="botao botao-primario">Criar casa</button>
+			</form>
+		</section>
+
+		<section class="cartao">
+			<h2>Entrar com código de convite</h2>
+			<form th:action="@{/casas/entrar}" method="post" class="formulario">
+				<div class="campo">
+					<label for="invite-code">Código do convite</label>
+					<input id="invite-code" name="code" type="text" maxlength="20"
+						placeholder="Ex.: A7K3M9P2" required>
+				</div>
+				<button type="submit" class="botao">Entrar na casa</button>
+			</form>
+		</section>
+
+		<section class="cartao">
+			<h2>Casas que você participa</h2>
+			<p class="vazio" th:if="${#lists.isEmpty(casas)}">
+				Você ainda não pertence a nenhuma casa. Crie uma ou entre usando um código de convite.
+			</p>
+			<ul class="lista-itens" th:unless="${#lists.isEmpty(casas)}">
+				<li class="item" th:each="casa : ${casas}">
+					<div class="item-info">
+						<span class="item-nome" th:text="${casa.name}">Nome da casa</span>
+						<span class="etiqueta" th:if="${casa.id == casaAtivaId}">Ativa</span>
+					</div>
+					<div class="item-acoes">
+						<form th:action="@{/casas/selecionar}" method="post">
+							<input type="hidden" name="houseId" th:value="${casa.id}">
+							<button type="submit" class="botao">Usar esta casa</button>
+						</form>
+						<form th:action="@{/casas/{houseId}/convites(houseId=${casa.id})}" method="post">
+							<button type="submit" class="botao">Gerar convite</button>
+						</form>
+					</div>
+				</li>
+			</ul>
+		</section>
+	</main>
+</body>
+</html>

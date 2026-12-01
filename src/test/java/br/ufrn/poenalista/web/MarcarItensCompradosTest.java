@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +26,10 @@ import br.ufrn.poenalista.item.ItemRepository;
 import br.ufrn.poenalista.item.ItemService;
 import br.ufrn.poenalista.item.ItemStatus;
 import br.ufrn.poenalista.shoppinglist.DefaultShoppingListService;
+import br.ufrn.poenalista.shoppinglist.ShoppingList;
 import br.ufrn.poenalista.shoppinglist.ShoppingListContext;
+import br.ufrn.poenalista.shoppinglist.ShoppingListRepository;
+import br.ufrn.poenalista.user.AuthController;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -57,13 +61,21 @@ class MarcarItensCompradosTest {
 	private DefaultShoppingListService defaultShoppingListService;
 
 	@Autowired
+	private ShoppingListRepository shoppingListRepository;
+
+	@Autowired
 	private EntityManager em;
 
 	private ShoppingListContext lista;
+	private MockHttpSession sessao;
 
 	@BeforeEach
 	void carregaListaPadrao() {
 		lista = defaultShoppingListService.getOrCreateDefault();
+		ShoppingList shoppingList = shoppingListRepository.findById(lista.shoppingListId()).orElseThrow();
+		sessao = new MockHttpSession();
+		sessao.setAttribute(AuthController.SESSION_USER_ID, lista.userId());
+		sessao.setAttribute(AuthController.SESSION_ACTIVE_HOUSE_ID, shoppingList.getHouse().getId());
 	}
 
 	// ---- Critério 3: itens novos são pendentes ----
@@ -71,6 +83,7 @@ class MarcarItensCompradosTest {
 	@Test
 	void itemRecemAdicionadoFicaPendente() throws Exception {
 		mockMvc.perform(post("/itens")
+				.session(sessao)
 				.param("name", "Café")
 				.param("quantity", "1")
 				.param("categoryId", categoria("Mercearia").getId().toString()))
@@ -90,11 +103,11 @@ class MarcarItensCompradosTest {
 	void paginaExibeEtiquetaDeStatusDeCadaItem() throws Exception {
 		novoItem("Pão");
 		Item leite = novoItem("Leite");
-		mockMvc.perform(post("/itens/{id}/comprado", leite.getId()));
+		mockMvc.perform(post("/itens/{id}/comprado", leite.getId()).session(sessao));
 		em.flush();
 		em.clear();
 
-		mockMvc.perform(get("/"))
+		mockMvc.perform(get("/").session(sessao))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(
 						containsString("etiqueta-pendente"),
@@ -110,7 +123,7 @@ class MarcarItensCompradosTest {
 		Item arroz = novoItem("Arroz");
 		Item feijao = novoItem("Feijão");
 
-		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()))
+		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()).session(sessao))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/"))
 				.andExpect(flash().attributeExists("sucesso"));
@@ -128,12 +141,12 @@ class MarcarItensCompradosTest {
 	@Test
 	void marcarDeNovoComoCompradoNaoAlteraQuandoFoiComprado() throws Exception {
 		Item arroz = novoItem("Arroz");
-		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()));
+		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()).session(sessao));
 		em.flush();
 		em.clear();
 		var primeiraCompra = itemRepository.findById(arroz.getId()).orElseThrow().getBoughtAt();
 
-		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()))
+		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()).session(sessao))
 				.andExpect(status().is3xxRedirection());
 
 		em.flush();
@@ -145,11 +158,11 @@ class MarcarItensCompradosTest {
 	@Test
 	void desmarcaItemCompradoVoltandoParaPendente() throws Exception {
 		Item arroz = novoItem("Arroz");
-		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()));
+		mockMvc.perform(post("/itens/{id}/comprado", arroz.getId()).session(sessao));
 		em.flush();
 		em.clear();
 
-		mockMvc.perform(post("/itens/{id}/pendente", arroz.getId()))
+		mockMvc.perform(post("/itens/{id}/pendente", arroz.getId()).session(sessao))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/"))
 				.andExpect(flash().attributeExists("sucesso"));
@@ -164,8 +177,8 @@ class MarcarItensCompradosTest {
 
 	@Test
 	void marcarItemInexistenteRetorna404() throws Exception {
-		mockMvc.perform(post("/itens/{id}/comprado", 999999)).andExpect(status().isNotFound());
-		mockMvc.perform(post("/itens/{id}/pendente", 999999)).andExpect(status().isNotFound());
+		mockMvc.perform(post("/itens/{id}/comprado", 999999).session(sessao)).andExpect(status().isNotFound());
+		mockMvc.perform(post("/itens/{id}/pendente", 999999).session(sessao)).andExpect(status().isNotFound());
 	}
 
 	// ---- auxiliares ----
