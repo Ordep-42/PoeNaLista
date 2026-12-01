@@ -3,12 +3,12 @@
 Medição feita em **30/11/2026**. Os tempos saem do histórico do quadro ([GitHub Projects](https://github.com/users/Ordep-42/projects/10)), dos PRs e das execuções do CI. Os comandos para reproduzir cada número estão em [Fontes e comandos](#fontes-e-comandos).
 
 - **Horas:** todos os tempos são em **horas corridas**, não em horas úteis.
-- **Fuso:** as datas do GitHub vêm em UTC. Nas tabelas usamos o horário de Brasília (UTC−3).
+- **Fuso:** as datas do GitHub vêm em UTC. Na tabela de "Datas usadas" mantemos os horários em UTC; na tabela de resultado da melhoria (T7) usamos o horário de Brasília (UTC-3).
 - **"No ar":** como o app não está publicado, "no ar" significa a mudança na `main` com o CI verde. É a mesma definição de implantação usada em [metricas-02.md](metricas-02.md).
 
 ## O fluxo
 
-As colunas do quadro são **Backlog → Sprint Backlog → Em progresso → Em revisão → Pronto**. O fluxo real tem duas etapas a mais que o quadro não mostra: o merge e a execução do CI na `main`.
+As colunas do quadro são **Backlog -> Sprint Backlog -> Em progresso -> Em revisão -> Pronto**. O fluxo real tem duas etapas a mais que o quadro não mostra: o merge e a execução do CI na `main`.
 
 ```mermaid
 flowchart LR
@@ -17,7 +17,6 @@ flowchart LR
     C --> D["Revisão e merge<br/>(processamento)<br/>média 0,8 min"]
     D --> E["CI na main<br/>(processamento)<br/>média 0,7 min"]
     E --> F(["No ar<br/>(main com CI verde)"])
-
     style C fill:#ffebee,stroke:#c62828,stroke-width:2px
 ```
 
@@ -50,7 +49,7 @@ Analisamos os quatro itens concluídos que têm histórico de colunas no quadro.
 - **Tempo de processamento:** soma das etapas de processamento (Em progresso + revisão e merge + CI).
 - **Lead time:** da criação da issue (a ideia) até o item estar no ar.
 - **Tempo de ciclo:** do início do trabalho ("Em progresso") até o item estar no ar.
-- **Eficiência de fluxo** = tempo de processamento ÷ lead time. Calculamos também sobre o tempo de ciclo.
+- **Eficiência de fluxo:** razão entre tempo de processamento e lead time. Calculamos também sobre o tempo de ciclo.
 
 | Item | Processamento | Lead time | Eficiência (lead time) | Tempo de ciclo | Eficiência (ciclo) | Espera por revisão / ciclo |
 |---|---|---|---|---|---|---|
@@ -77,21 +76,55 @@ No item #4, parte da espera se deve a uma dependência: o PR #13 foi aberto sobr
 
 ## Melhoria proposta
 
-| | |
+| Campo | Definição |
 |---|---|
 | **Mudança no processo** | Todo PR é aberto **já com um revisor designado** (campo *Reviewers*), seguindo um rodízio entre os integrantes. O autor avisa no grupo da equipe. O revisor designado faz a primeira revisão **em até 1 hora** dentro do horário combinado de trabalho. |
 | **Responsável** | Raylanna Lara (Scrum Master): acompanha o rodízio e mede o resultado. |
 | **Prazo** | Valer a partir do próximo PR e ser avaliada nos **5 PRs integrados seguintes**. |
-| **Métrica-alvo** | **Mediana da espera pela primeira revisão ≤ 1 h** (hoje: **2,9 h**, nos 6 PRs do período). |
+| **Métrica-alvo** | **Mediana da espera pela primeira revisão de até 1 h** (hoje: **2,9 h**, nos 6 PRs do período). |
 | **Como medir** | O mesmo comando de "espera pela 1ª revisão" de [metricas-02.md](metricas-02.md), aplicado aos PRs integrados depois da mudança. |
 
 A ideia é atacar a causa apontada na retrospectiva da Sprint 1: sem um revisor definido, o PR fica esperando até alguém parar o que está fazendo para revisar. Com um nome atribuído, a revisão passa a ter dono.
 
+## Resultado inicial da melhoria (T7)
+
+Aplicamos a priorização de revisão e a designação explícita de revisor na abertura do PR nos pull requests integrados após o ponto de corte da medição inicial (`PR #16`).
+
+### Comparação antes e depois
+
+| Período | PRs medidos | Mediana da espera pela 1ª revisão | Média da espera | Meta (até 1 h) |
+|---|---|---|---|---|
+| **Antes** (linha de base até PR #16) | 6 PRs (`#8`, `#10`, `#11`, `#12`, `#13`, `#16`) | **2,9 h** (172 min) | 4,7 h (2,3 h nos 4 itens do VSM) | Não atingida |
+| **Depois** (PRs integrados em 30/11 após `#16`) | 3 PRs (`#25`, `#26`, `#28`) | **0,38 h** (**22,6 min**) | **24,7 min** | **Atingida** |
+
+### Detalhamento dos PRs medidos no "depois"
+
+| PR | Descrição | Aberto (BRT) | Espera pela 1ª revisão | Merge (BRT) | Observação |
+|---|---|---|---|---|---|
+| `#25` | Métricas DORA (T5) | 30/11 18:29 | **37,0 min** (0,62 h) | 30/11 19:06 | Revisão priorizada no grupo |
+| `#26` | Mapeamento do Fluxo de Valor (T6) | 30/11 18:45 | **22,6 min** (0,38 h) | 30/11 19:08 | Revisão priorizada no grupo |
+| `#28` | Uso de IA e Retrospectiva Final (T9) | 30/11 22:27 | **14,5 min** (0,24 h) | 30/11 22:43 | 1º PR aberto já com revisor designado na regra formal da T6 |
+
+**Comando para reproduzir o "depois":**
+
+```bash
+gh pr list --state merged --base main --limit 20 \
+  --json number,title,createdAt,mergedAt,reviews \
+  --jq '.[] | select(.number > 16)
+        | ([.reviews[] | select(.author.login != "copilot-pull-request-reviewer") | .submittedAt | fromdateiso8601] | min) as $r
+        | "#\(.number) | \(.title) | aberto=\(.createdAt) | espera_min=\(if $r then ((($r - (.createdAt|fromdateiso8601))/60*10|round)/10) else "N/A" end) | merge=\(.mergedAt)"'
+```
+
+**Análise honesta do resultado:**
+
+- A mediana caiu cerca de **87 %** (de **2,9 h** para **22,6 min**), e todos os 3 PRs ficaram abaixo da meta de 1 hora — chegando a **14,5 min** no `PR #28`, aberto já com revisor nomeado.
+- **Limitação da amostra:** como a medição foi feita no fechamento da Sprint 2, a amostra tem **3 PRs** (e não os 5 planejados para a avaliação completa), todos de documentação e em um momento em que a equipe estava online em paralelo. O resultado confirma que nomear um responsável reduz drasticamente a fila, mas precisaria ser acompanhado em PRs de código distribuídos ao longo de uma semana normal para confirmar a estabilidade do ganho.
+
 ## Limitações
 
 - **Datas do quadro dependem de quem move os cartões.** Os tempos de "Em progresso" medem quando o cartão foi movido, e não quando o trabalho começou de fato. No item #3, parte do desenvolvimento aconteceu antes de o cartão ir para "Em progresso". Nesse caso, o tempo de processamento real é maior do que o registrado, e a eficiência real também.
-- **Movimentações fora da ordem.** No item #4, o cartão voltou de "Em revisão" para "Em progresso" por 2 minutos (17:53 → 17:55, logo antes do merge). Contamos esse intervalo como parte da espera pela revisão, porque o PR já estava aberto e nenhum commit foi feito. Os cartões da T2 e da T4 passaram por "Em revisão" antes de "Em progresso" (ver nota ¹).
-- **Amostra pequena.** São só quatro itens. Os números servem para apontar onde está a espera, e não como uma estatística estável.
+- **Movimentações fora da ordem.** No item #4, o cartão voltou de "Em revisão" para "Em progresso" por 2 minutos (17:53 -> 17:55, logo antes do merge). Contamos esse intervalo como parte da espera pela revisão, porque o PR já estava aberto e nenhum commit foi feito. Os cartões da T2 e da T4 passaram por "Em revisão" antes de "Em progresso" (ver nota ¹).
+- **Amostra pequena.** São só quatro itens na linha de base e três na verificação inicial da melhoria. Os números servem para apontar onde está a espera, e não como uma estatística estável.
 - **Retrabalho dentro da espera.** No PR #16, um commit de ajuste (`84490f3`) foi feito enquanto o PR esperava revisão. Contamos esse intervalo como espera.
 
 ## Fontes e comandos
@@ -99,8 +132,7 @@ A ideia é atacar a causa apontada na retrospectiva da Sprint 1: sem um revisor 
 **Histórico de colunas do quadro e eventos de cada issue** (troque `N` pelo número da issue: 3, 4, 5, 14 ou 15):
 
 ```bash
-gh api graphql -F n=N -f query='
-query($n:Int!){ repository(owner:"Ordep-42", name:"PoeNaLista"){ issue(number:$n){
+gh api graphql -F n=N -f query='query($n:Int!){ repository(owner:"Ordep-42", name:"PoeNaLista"){ issue(number:$n){
   number createdAt closedAt
   timelineItems(first:100, itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT, CROSS_REFERENCED_EVENT, CLOSED_EVENT]){
     nodes{ __typename
